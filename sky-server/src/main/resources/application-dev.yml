@@ -1,7 +1,7 @@
 sky:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    host: 192.168.0.81
+    host: host.docker.internal
     port: 3306
     database: sky_take_out
     username: root
