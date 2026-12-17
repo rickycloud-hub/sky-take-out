@@ -1,15 +1,17 @@
+# Release 工作流：发布（把通过的代码变成可部署的镜像）
+# push / 合并到 main 时自动触发：build 打包 jar → docker 构建多架构镜像并推送到 GHCR
 name: Release
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main]     # 往 main 推就触发（合并 PR 也会往 main 推一次，所以合并后自动发布）
+  workflow_dispatch:     # 也允许手动在 Actions 页面点 "Run workflow" 重跑
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  build:                 # 第一棒：编译打包出 jar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,47 +24,47 @@ jobs:
           cache: maven
 
       - name: Package jar
-        run: mvn -B -DskipTests package
+        run: mvn -B -DskipTests package   # 测试已经在 CI（PR 时）跑过，这里只打包
 
       - uses: actions/upload-artifact@v4
         with:
-          name: app-jar
+          name: app-jar                   # 把 jar 临时存起来传给下面的 docker job
           path: sky-server/target/sky-server-*.jar
 
-  docker:
-    needs: build
+  docker:                # 第二棒：把 jar 打进镜像推到 GHCR
+    needs: build         # 等 build 成功才跑
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      packages: write    # 允许推镜像到 GHCR（用的内置 GITHUB_TOKEN，不用自己配密码）
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
           name: app-jar
-          path: sky-server/target
+          path: sky-server/target     # 把 jar 放回 Dockerfile COPY 的路径
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v3    # 模拟 arm64 指令集（GitHub 机器是 amd64）
+      - uses: docker/setup-buildx-action@v3  # 启用 Buildx（多架构构建要用）
 
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # Actions 自带的临时令牌
 
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}   # ghcr.io/rickycloud-hub/sky-take-out
           tags: |
-            type=sha,format=short
+            type=sha,format=short                    # tag = sha-<7位提交号>，能追溯到提交
 
       - uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64,linux/arm64   # GitHub 是 amd64，本地 kind 是 arm64，两个都构建
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

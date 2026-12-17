@@ -1,28 +1,30 @@
+# CI 工作流：PR（合并请求）门禁
+# 开 PR 到 main 时自动跑，检查不过 PR 就是红的，不让合并
 name: CI
 
 on:
   pull_request:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main]     # 目标分支是 main 的 PR 才触发
+  workflow_dispatch:     # 也允许在 Actions 页面手动点 "Run workflow"
 
 permissions:
-  contents: read
+  contents: read         # 最小权限：CI 只读代码，不需要推镜像
 
 jobs:
-  build:
+  build:                 # 一个 job = 一台临时虚拟机
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4     # 把仓库代码拉到这台虚拟机上
 
       - name: Set up JDK 8
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
-          cache: maven
+          java-version: '8'           # 和 pom 默认版本一致（Spring Boot 2.7.3 默认 1.8）
+          cache: maven                # 缓存 Maven 依赖（~/.m2），下次构建更快
 
       - name: Build and test
-        run: mvn -B verify
+        run: mvn -B verify            # 编译 + 跑测试（项目目前没测试文件，也能通过）
 
       - name: Build Docker image (no push)
-        run: docker build -t sky-take-out:ci .
+        run: docker build -t sky-take-out:ci .   # 只验证 Dockerfile 能构建成功，不推镜像

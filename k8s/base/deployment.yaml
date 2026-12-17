@@ -1,3 +1,4 @@
+# Deployment：规定“跑什么镜像、几个副本、怎么检查健康”
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,37 +6,37 @@ metadata:
   labels:
     app: sky-take-out
 spec:
-  replicas: 1
+  replicas: 1              # 副本数 = 同时跑几个 Pod
   selector:
     matchLabels:
-      app: sky-take-out
-  template:
+      app: sky-take-out    # 这个 Deployment 管理哪些 Pod（按标签匹配）
+  template:                # Pod 模板：按它来创建 Pod
     metadata:
       labels:
         app: sky-take-out
     spec:
       containers:
         - name: sky-take-out
-          image: ghcr.io/rickycloud-hub/sky-take-out:placeholder
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/rickycloud-hub/sky-take-out:placeholder   # 占位 tag，overlay 里会被替换成真实版本
+          imagePullPolicy: IfNotPresent   # 本地没这个镜像才去拉（已有就用本地的）
           ports:
-            - containerPort: 8080
+            - containerPort: 8080       # 容器内 Spring Boot 监听的端口
           env:
             - name: SPRING_PROFILES_ACTIVE
-              value: dev
-          resources:
+              value: dev                # 激活 application-dev.yml
+          resources:                    # CPU/内存配额：requests 是保底，limits 是上限
             requests:
               cpu: 100m
               memory: 256Mi
             limits:
               cpu: 500m
               memory: 512Mi
-          readinessProbe:
+          readinessProbe:               # 就绪探针：通过才算“可以接流量”
             tcpSocket:
               port: 8080
-            initialDelaySeconds: 20
+            initialDelaySeconds: 20     # 启动后 20 秒才开始检查
             periodSeconds: 5
-          livenessProbe:
+          livenessProbe:                # 存活探针：连续失败就重启容器
             tcpSocket:
               port: 8080
             initialDelaySeconds: 40

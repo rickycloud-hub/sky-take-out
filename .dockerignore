@@ -1,3 +1,5 @@
+# Docker 构建上下文忽略清单：只管 docker build 时哪些文件不发给引擎
+# （跟 .gitignore 是两回事，别混）
 .git
 .github
 .idea

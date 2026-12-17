@@ -1,7 +1,8 @@
+# prod 环境 overlay：只写和 base 不一样的地方
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+  - ../../base            # 引用 base（公共的 Deployment + Service）
 images:
   - name: ghcr.io/rickycloud-hub/sky-take-out
-    newTag: sha-7080c2e
+    newTag: sha-7080c2e   # 关键：本次部署的镜像 tag（以后每次发布改这一行；后面 CI 会自动改）
