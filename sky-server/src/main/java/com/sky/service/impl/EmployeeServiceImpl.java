@@ -24,7 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -79,11 +78,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee employee = new Employee();
         BeanUtils.copyProperties(employeeDTO, employee);
         employee.setPassword(DigestUtils.md5DigestAsHex(PasswordConstant.DEFAULT_PASSWORD.getBytes()));
-        employee.setCreateTime(LocalDateTime.now());
-        employee.setUpdateTime(LocalDateTime.now());
-        Long currentId = BaseContext.getCurrentId();
-        employee.setCreateUser(currentId);
-        employee.setUpdateUser(currentId);
+        // 创建时间、修改时间、创建人、修改人由 AutoFillAspect 自动填充
         employeeMapper.insert(employee);
     }
 
@@ -114,9 +109,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee employee = Employee.builder()
                 .id(id)
                 .status(status)
-                .updateTime(LocalDateTime.now())
-                .updateUser(BaseContext.getCurrentId())
                 .build();
+        // 修改时间、修改人由 AutoFillAspect 自动填充
         employeeMapper.update(employee);
     }
 
@@ -145,9 +139,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .phone(employeeDTO.getPhone())
                 .sex(employeeDTO.getSex())
                 .idNumber(employeeDTO.getIdNumber())
-                .updateTime(LocalDateTime.now())
-                .updateUser(BaseContext.getCurrentId())
                 .build();
+        // 修改时间、修改人由 AutoFillAspect 自动填充
         employeeMapper.update(employee);
     }
 
@@ -177,12 +170,10 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new PasswordEditFailedException(MessageConstant.PASSWORD_EDIT_FAILED);
         }
 
-        // 仅更新密码、修改时间和修改人
+        // 仅更新密码，修改时间和修改人由 AutoFillAspect 自动填充
         Employee updateEmployee = Employee.builder()
                 .id(empId)
                 .password(DigestUtils.md5DigestAsHex(newPassword.getBytes()))
-                .updateTime(LocalDateTime.now())
-                .updateUser(empId)
                 .build();
         employeeMapper.update(updateEmployee);
     }

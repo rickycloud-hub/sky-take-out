@@ -4,7 +4,6 @@ import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import com.sky.constant.MessageConstant;
 import com.sky.constant.StatusConstant;
-import com.sky.context.BaseContext;
 import com.sky.dto.CategoryDTO;
 import com.sky.dto.CategoryPageQueryDTO;
 import com.sky.entity.Category;
@@ -18,7 +17,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -48,14 +46,7 @@ public class CategoryServiceImpl implements CategoryService {
         // 分类状态默认为禁用状态
         category.setStatus(StatusConstant.DISABLE);
 
-        // 设置创建时间、修改时间、创建人、修改人
-        LocalDateTime now = LocalDateTime.now();
-        Long currentId = BaseContext.getCurrentId();
-        category.setCreateTime(now);
-        category.setUpdateTime(now);
-        category.setCreateUser(currentId);
-        category.setUpdateUser(currentId);
-
+        // 创建时间、修改时间、创建人、修改人由 AutoFillAspect 自动填充
         categoryMapper.insert(category);
     }
 
@@ -106,10 +97,7 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = new Category();
         BeanUtils.copyProperties(categoryDTO, category);
 
-        // 设置修改时间、修改人
-        category.setUpdateTime(LocalDateTime.now());
-        category.setUpdateUser(BaseContext.getCurrentId());
-
+        // 修改时间、修改人由 AutoFillAspect 自动填充
         categoryMapper.update(category);
     }
 
@@ -124,9 +112,8 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = Category.builder()
                 .id(id)
                 .status(status)
-                .updateTime(LocalDateTime.now())
-                .updateUser(BaseContext.getCurrentId())
                 .build();
+        // 修改时间、修改人由 AutoFillAspect 自动填充
         categoryMapper.update(category);
     }
 
