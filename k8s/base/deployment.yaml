@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sky-take-out
+  labels:
+    app: sky-take-out
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sky-take-out
+  template:
+    metadata:
+      labels:
+        app: sky-take-out
+    spec:
+      containers:
+        - name: sky-take-out
+          image: ghcr.io/rickycloud-hub/sky-take-out:placeholder
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: dev
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 40
+            periodSeconds: 10
