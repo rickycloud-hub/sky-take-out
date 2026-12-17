@@ -1,5 +1,7 @@
-# Release 工作流：发布（把通过的代码变成可部署的镜像）
-# push / 合并到 main 时自动触发：build 打包 jar → docker 构建多架构镜像并推送到 GHCR
+# Release 工作流：发布 + 自动更新部署清单
+# push / 合并到 main 时自动触发，三棒接力：
+#   build  打包 jar → docker 构建双架构镜像推 GHCR → deploy 把新 tag 写回 k8s 清单并提交
+#   → Argo CD 发现清单变了 → 自动同步集群
 name: Release
 
 on:
@@ -68,3 +70,34 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:                # 第三棒：把清单里的镜像 tag 改成这次的 sha，并 commit 回仓库
+    needs: docker        # 等镜像推上去（不然清单指向一个还不存在的镜像）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write    # 需要写权限，才能把 commit 推回 main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main      # 不写 ref 的话 checkout 是游离 HEAD，没法 git push
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Update image tag in GitOps manifest
+        run: |
+          cd k8s/overlays/prod
+          # 只改这一个字段：newTag → sha-<本次提交前7位>
+          kustomize edit set image ghcr.io/rickycloud-hub/sky-take-out=ghcr.io/rickycloud-hub/sky-take-out:sha-${GITHUB_SHA::7}
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add kustomization.yaml
+          if git diff --cached --quiet; then
+            echo "image tag unchanged, skip commit"
+          else
+            git commit -m "chore(deploy): bump image to sha-${GITHUB_SHA::7} [skip ci]"
+            git push
+          fi
