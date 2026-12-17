@@ -82,16 +82,15 @@ jobs:
           ref: main      # 不写 ref 的话 checkout 是游离 HEAD，没法 git push
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install kustomize
-        run: |
-          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
-          sudo mv kustomize /usr/local/bin/
-
       - name: Update image tag in GitOps manifest
         run: |
           cd k8s/overlays/prod
           # 只改这一个字段：newTag → sha-<本次提交前7位>
-          kustomize edit set image ghcr.io/rickycloud-hub/sky-take-out=ghcr.io/rickycloud-hub/sky-take-out:sha-${GITHUB_SHA::7}
+          # 用 sed 而不是 kustomize CLI：kustomize 官方安装脚本要调 GitHub API 查最新版本，
+          # 共享 runner 的 IP 容易被未认证限流（rate limit）卡住；这里少一个外部依赖更稳
+          sed -i -E "s|newTag: .*|newTag: sha-${GITHUB_SHA::7}|" kustomization.yaml
+          # runner 自带 kubectl（内嵌 kustomize），渲染一遍确认清单没被改坏
+          kubectl kustomize . > /dev/null
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add kustomization.yaml
