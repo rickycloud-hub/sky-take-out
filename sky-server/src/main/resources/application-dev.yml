@@ -6,3 +6,9 @@ sky:
     database: sky_take_out
     username: root
     password: 123456
+
+  alioss:
+    endpoint: oss-cn-beijing.aliyuncs.com
+    access-key-id: LTAI5t9BsxmjUcSwrQqJDTg8
+    access-key-secret: mdEajGxV9Pdpif9FTvbjusKCR2ya3d
+    bucket-name: rickycloud
