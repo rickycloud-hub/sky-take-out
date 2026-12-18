@@ -5,4 +5,4 @@ resources:
   - ../../base            # 引用 base（公共的 Deployment + Service）
 images:
   - name: ghcr.io/rickycloud-hub/sky-take-out
-    newTag: sha-f0d8798
+    newTag: sha-9f4fcf7
