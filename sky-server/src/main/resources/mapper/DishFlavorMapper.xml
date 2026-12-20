@@ -10,4 +10,13 @@
             (#{df.dishId}, #{df.name}, #{df.value})
         </foreach>
     </insert>
+
+    <!-- 根据菜品id列表批量删除口味 -->
+    <delete id="deleteByDishIds">
+        delete from dish_flavor
+        where dish_id in
+        <foreach collection="dishIds" item="dishId" open="(" separator="," close=")">
+            #{dishId}
+        </foreach>
+    </delete>
 </mapper>
