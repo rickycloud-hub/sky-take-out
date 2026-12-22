@@ -9,9 +9,11 @@ sky:
   redis:
     host: host.docker.internal
     port: 6379
-
   alioss:
     endpoint: oss-cn-beijing.aliyuncs.com
     access-key-id: LTAI5t9BsxmjUcSwrQqJDTg8
     access-key-secret: mdEajGxV9Pdpif9FTvbjusKCR2ya3d
     bucket-name: rickycloud
+  wechat:
+    appid: wx6498d21ab43cef82
+    secret: 25eef5f9ceda3fcd044db00459071ba7

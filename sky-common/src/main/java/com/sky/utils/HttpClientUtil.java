@@ -25,49 +25,41 @@ import java.util.Map;
  */
 public class HttpClientUtil {
 
-    static final  int TIMEOUT_MSEC = 5 * 1000;
+    static final int TIMEOUT_MSEC = 5 * 1000;
 
     /**
      * 发送GET方式请求
-     * @param url
-     * @param paramMap
-     * @return
+     *
+     * @param url      请求地址
+     * @param paramMap 请求参数
+     * @return 响应内容
      */
-    public static String doGet(String url,Map<String,String> paramMap){
-        // 创建Httpclient对象
+    public static String doGet(String url, Map<String, String> paramMap) {
         CloseableHttpClient httpClient = HttpClients.createDefault();
-
-        String result = "";
         CloseableHttpResponse response = null;
+        String result = "";
 
-        try{
+        try {
             URIBuilder builder = new URIBuilder(url);
-            if(paramMap != null){
-                for (String key : paramMap.keySet()) {
-                    builder.addParameter(key,paramMap.get(key));
+            if (paramMap != null) {
+                for (Map.Entry<String, String> entry : paramMap.entrySet()) {
+                    builder.addParameter(entry.getKey(), entry.getValue());
                 }
             }
             URI uri = builder.build();
 
-            //创建GET请求
+            // 创建 GET 请求并发送
             HttpGet httpGet = new HttpGet(uri);
-
-            //发送请求
             response = httpClient.execute(httpGet);
 
-            //判断响应状态
-            if(response.getStatusLine().getStatusCode() == 200){
-                result = EntityUtils.toString(response.getEntity(),"UTF-8");
+            // 判断响应状态
+            if (response.getStatusLine().getStatusCode() == 200) {
+                result = EntityUtils.toString(response.getEntity(), "UTF-8");
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
-        }finally {
-            try {
-                response.close();
-                httpClient.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+        } finally {
+            closeResources(response, httpClient);
         }
 
         return result;
@@ -75,24 +67,24 @@ public class HttpClientUtil {
 
     /**
      * 发送POST方式请求
-     * @param url
-     * @param paramMap
-     * @return
-     * @throws IOException
+     *
+     * @param url      请求地址
+     * @param paramMap 请求参数
+     * @return 响应内容
+     * @throws IOException IO异常
      */
     public static String doPost(String url, Map<String, String> paramMap) throws IOException {
-        // 创建Httpclient对象
         CloseableHttpClient httpClient = HttpClients.createDefault();
         CloseableHttpResponse response = null;
         String resultString = "";
 
         try {
-            // 创建Http Post请求
+            // 创建 POST 请求
             HttpPost httpPost = new HttpPost(url);
 
             // 创建参数列表
             if (paramMap != null) {
-                List<NameValuePair> paramList = new ArrayList();
+                List<NameValuePair> paramList = new ArrayList<>();
                 for (Map.Entry<String, String> param : paramMap.entrySet()) {
                     paramList.add(new BasicNameValuePair(param.getKey(), param.getValue()));
                 }
@@ -103,77 +95,92 @@ public class HttpClientUtil {
 
             httpPost.setConfig(builderRequestConfig());
 
-            // 执行http请求
+            // 执行 HTTP 请求
             response = httpClient.execute(httpPost);
-
             resultString = EntityUtils.toString(response.getEntity(), "UTF-8");
-        } catch (Exception e) {
-            throw e;
         } finally {
-            try {
-                response.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            closeResources(response, httpClient);
         }
 
         return resultString;
     }
 
     /**
-     * 发送POST方式请求
-     * @param url
-     * @param paramMap
-     * @return
-     * @throws IOException
+     * 发送JSON格式的POST请求
+     *
+     * @param url      请求地址
+     * @param paramMap 请求参数
+     * @return 响应内容
+     * @throws IOException IO异常
      */
     public static String doPost4Json(String url, Map<String, String> paramMap) throws IOException {
-        // 创建Httpclient对象
         CloseableHttpClient httpClient = HttpClients.createDefault();
         CloseableHttpResponse response = null;
         String resultString = "";
 
         try {
-            // 创建Http Post请求
+            // 创建 POST 请求
             HttpPost httpPost = new HttpPost(url);
 
             if (paramMap != null) {
-                //构造json格式数据
+                // 构造 JSON 格式数据
                 JSONObject jsonObject = new JSONObject();
                 for (Map.Entry<String, String> param : paramMap.entrySet()) {
-                    jsonObject.put(param.getKey(),param.getValue());
+                    jsonObject.put(param.getKey(), param.getValue());
                 }
-                StringEntity entity = new StringEntity(jsonObject.toString(),"utf-8");
-                //设置请求编码
+                StringEntity entity = new StringEntity(jsonObject.toString(), "utf-8");
+                // 设置请求编码
                 entity.setContentEncoding("utf-8");
-                //设置数据类型
+                // 设置数据类型
                 entity.setContentType("application/json");
                 httpPost.setEntity(entity);
             }
 
             httpPost.setConfig(builderRequestConfig());
 
-            // 执行http请求
+            // 执行 HTTP 请求
             response = httpClient.execute(httpPost);
-
             resultString = EntityUtils.toString(response.getEntity(), "UTF-8");
-        } catch (Exception e) {
-            throw e;
         } finally {
-            try {
-                response.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            closeResources(response, httpClient);
         }
 
         return resultString;
     }
+
+    /**
+     * 关闭响应和客户端，避免请求异常时出现空指针
+     *
+     * @param response   HTTP 响应
+     * @param httpClient HTTP 客户端
+     */
+    private static void closeResources(CloseableHttpResponse response, CloseableHttpClient httpClient) {
+        try {
+            if (response != null) {
+                response.close();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        try {
+            if (httpClient != null) {
+                httpClient.close();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * 构建请求超时配置
+     *
+     * @return 请求配置
+     */
     private static RequestConfig builderRequestConfig() {
         return RequestConfig.custom()
                 .setConnectTimeout(TIMEOUT_MSEC)
                 .setConnectionRequestTimeout(TIMEOUT_MSEC)
-                .setSocketTimeout(TIMEOUT_MSEC).build();
+                .setSocketTimeout(TIMEOUT_MSEC)
+                .build();
     }
-
 }
