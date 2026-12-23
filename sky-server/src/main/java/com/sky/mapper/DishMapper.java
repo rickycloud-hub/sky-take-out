@@ -63,4 +63,21 @@ public interface DishMapper {
      * @param ids 菜品id列表
      */
     void deleteByIds(@Param("ids") List<Long> ids);
+
+    /**
+     * 动态条件查询菜品
+     *
+     * @param dish 查询条件
+     * @return 菜品列表
+     */
+    List<Dish> list(Dish dish);
+
+    /**
+     * 根据套餐id查询关联的菜品
+     *
+     * @param setmealId 套餐id
+     * @return 菜品列表
+     */
+    @Select("select a.* from dish a left join setmeal_dish b on a.id = b.dish_id where b.setmeal_id = #{setmealId}")
+    List<Dish> getBySetmealId(Long setmealId);
 }

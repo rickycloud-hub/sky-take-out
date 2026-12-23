@@ -2,6 +2,7 @@ package com.sky.service;
 
 import com.sky.dto.DishDTO;
 import com.sky.dto.DishPageQueryDTO;
+import com.sky.entity.Dish;
 import com.sky.result.PageResult;
 import com.sky.vo.DishVO;
 
@@ -45,4 +46,20 @@ public interface DishService {
      * @param ids 菜品id列表
      */
     void deleteBatch(List<Long> ids);
+
+    /**
+     * 条件查询菜品和口味
+     *
+     * @param dish 查询条件
+     * @return 菜品及口味列表
+     */
+    List<DishVO> listWithFlavor(Dish dish);
+
+    /**
+     * 根据分类id查询起售中的菜品
+     *
+     * @param categoryId 分类id
+     * @return 菜品列表
+     */
+    List<Dish> list(Long categoryId);
 }
