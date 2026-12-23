@@ -1,7 +1,5 @@
 package com.sky.controller.user;
 
-import com.sky.constant.StatusConstant;
-import com.sky.entity.Dish;
 import com.sky.result.Result;
 import com.sky.service.DishService;
 import com.sky.vo.DishVO;
@@ -37,14 +35,7 @@ public class DishController {
     @ApiOperation("根据分类id查询菜品")
     public Result<List<DishVO>> list(Long categoryId) {
         log.info("用户端根据分类id查询菜品：{}", categoryId);
-
-        // 只查询起售中的菜品
-        Dish dish = Dish.builder()
-                .categoryId(categoryId)
-                .status(StatusConstant.ENABLE)
-                .build();
-
-        List<DishVO> list = dishService.listWithFlavor(dish);
+        List<DishVO> list = dishService.listDishByCategory(categoryId);
         return Result.success(list);
     }
 }

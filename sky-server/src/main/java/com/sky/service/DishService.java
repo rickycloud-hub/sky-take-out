@@ -62,4 +62,12 @@ public interface DishService {
      * @return 菜品列表
      */
     List<Dish> list(Long categoryId);
+
+    /**
+     * 根据分类id查询菜品菜单，优先从 Redis 缓存获取
+     *
+     * @param categoryId 分类id
+     * @return 菜品及口味列表
+     */
+    List<DishVO> listDishByCategory(Long categoryId);
 }

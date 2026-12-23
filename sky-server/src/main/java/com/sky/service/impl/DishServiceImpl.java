@@ -17,17 +17,24 @@ import com.sky.service.DishService;
 import com.sky.vo.DishVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 菜品业务层
  */
 @Service
 public class DishServiceImpl implements DishService {
+
+    /**
+     * 菜品分类缓存 key 前缀
+     */
+    private static final String DISH_CATEGORY_CACHE_PREFIX = "dish_";
 
     @Autowired
     private DishMapper dishMapper;
@@ -37,6 +44,9 @@ public class DishServiceImpl implements DishService {
 
     @Autowired
     private SetmealDishMapper setmealDishMapper;
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     /**
      * 新增菜品及其口味
@@ -64,6 +74,9 @@ public class DishServiceImpl implements DishService {
             flavors.forEach(dishFlavor -> dishFlavor.setDishId(dishId));
             dishFlavorMapper.insertBatch(flavors);
         }
+
+        // 菜品数据变化，清理分类缓存
+        clearDishCategoryCache();
     }
 
     /**
@@ -119,6 +132,9 @@ public class DishServiceImpl implements DishService {
             flavors.forEach(dishFlavor -> dishFlavor.setDishId(dishId));
             dishFlavorMapper.insertBatch(flavors);
         }
+
+        // 菜品数据变化，清理分类缓存
+        clearDishCategoryCache();
     }
 
     /**
@@ -152,6 +168,9 @@ public class DishServiceImpl implements DishService {
 
         // 删除菜品数据
         dishMapper.deleteByIds(ids);
+
+        // 菜品数据变化，清理分类缓存
+        clearDishCategoryCache();
     }
 
     /**
@@ -191,5 +210,47 @@ public class DishServiceImpl implements DishService {
                 .status(StatusConstant.ENABLE)
                 .build();
         return dishMapper.list(dish);
+    }
+
+    /**
+     * 根据分类id查询菜品菜单，优先从 Redis 缓存获取
+     *
+     * @param categoryId 分类id
+     * @return 菜品及口味列表
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<DishVO> listDishByCategory(Long categoryId) {
+        String key = DISH_CATEGORY_CACHE_PREFIX + categoryId;
+
+        // 先查询缓存，缓存命中时直接返回
+        List<DishVO> cachedList = (List<DishVO>) redisTemplate.opsForValue().get(key);
+        if (cachedList != null && !cachedList.isEmpty()) {
+            return cachedList;
+        }
+
+        // 缓存未命中，查询数据库
+        Dish dish = Dish.builder()
+                .categoryId(categoryId)
+                .status(StatusConstant.ENABLE)
+                .build();
+        List<DishVO> list = listWithFlavor(dish);
+
+        // 查询结果不为空时写入缓存
+        if (list != null && !list.isEmpty()) {
+            redisTemplate.opsForValue().set(key, list);
+        }
+
+        return list;
+    }
+
+    /**
+     * 清理菜品分类缓存
+     */
+    private void clearDishCategoryCache() {
+        Set<String> keys = redisTemplate.keys(DISH_CATEGORY_CACHE_PREFIX + "*");
+        if (keys != null && !keys.isEmpty()) {
+            redisTemplate.delete(keys);
+        }
     }
 }
