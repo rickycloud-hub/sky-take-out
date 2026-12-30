@@ -61,3 +61,8 @@ sky:
     notify-url: ${WECHAT_NOTIFY_URL:}
     refund-notify-url: ${WECHAT_REFUND_NOTIFY_URL:}
 
+  shop:
+    address: ${SHOP_ADDRESS:}
+  baidu:
+    ak: ${BAIDU_AK:}
+
