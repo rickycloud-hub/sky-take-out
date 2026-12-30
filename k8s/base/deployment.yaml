@@ -24,6 +24,10 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: dev                # 激活 application-dev.yml
+            - name: TZ
+              value: Asia/Shanghai      # 容器时区：默认镜像里是 UTC，日志会慢 8 小时
+            - name: JAVA_TOOL_OPTIONS
+              value: -Duser.timezone=Asia/Shanghai  # 双保险：强制 JVM 时区
           resources:                    # CPU/内存配额：requests 是保底，limits 是上限
             requests:
               cpu: 100m
